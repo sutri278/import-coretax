@@ -62,6 +62,16 @@ Perintah periksa hanya memeriksa bentuk dasar dan menghitung status; bukan valid
 Tinjau seluruh invoice, termasuk baris yang mungkin tidak terdeteksi. Ekstraksi dan draf dapat berisi data rahasia; simpan di luar repositori publik.
 Draf versi 2 menyediakan `npwp.pembuat_faktur` (pembuat/pemungut) dan `npwp.lawan_transaksi`. Isi `nilai` masing-masing sebagai teks dalam tanda kutip agar nol awal terjaga; jika belum diketahui, biarkan `null` dan `belum_ditinjau`. Setelah memeriksa sumber dan pihaknya, pengguna dapat mengubah `status` menjadi `ditinjau`. NPWP kosong tidak dapat ditandai ditinjau. Pemeriksaan ini bukan validasi NPWP atau format Coretax, dan belum menghasilkan XML. Draf versi 1 tidak memiliki bagian NPWP; buat draf baru dari hasil ekstraksi untuk menggunakan versi 2.
 
+## Prototipe: tinjau faktur Accurate
+Untuk PDF teks dengan tata letak tabel penjualan Accurate (No, Nama Barang, Qty, @Harga, Disc, Jumlah, Satuan, PO.No.):
+
+`py tinjau_accurate.py "C:\path\faktur.pdf" "C:\path\draf.json" --html "C:\path\tinjauan.html"`
+
+Sumber boleh berupa PDF atau JSON keluaran invoice_review. Hasilnya draf versi 2 dan, dengan `--html`, halaman tinjauan yang bekerja tanpa internet. File yang sudah ada tidak ditimpa.
+Di halaman tinjauan, cocokkan nomor faktur, NPWP, dan tiap barang dengan faktur asli, pilih kode satuan, lalu tandai ditinjau. Unduh draf sebelum menutup halaman karena tidak ada penyimpanan otomatis.
+Program memeriksa urutan nomor, kuantitas x harga, dan subtotal, lalu menampilkan peringatan jika berbeda. Angka harus berformat Indonesia (titik ribuan, koma desimal). Satu file untuk satu faktur; baris dengan diskon dan baris tanpa nomor PO belum didukung.
+Belum memvalidasi pajak atau membuat XML. Simpan draf dan halaman HTML di luar repositori karena memuat data faktur.
+
 ## Pembaruan
 Pembaruan proyek ini bertanggal 20 Desember 2026. Coretax dan referensi DJP dapat berubah; periksa sumber resmi dan versi terbaru sebelum digunakan.
 Proyek ini belum memeriksa atau memperbarui perubahan secara otomatis.
