@@ -49,3 +49,21 @@ Jalankan uji: `py -m unittest discover -v`.
 
 ## Kebutuhan fasilitas (belum diimplementasikan)
 Faktur dengan fasilitas, misalnya kawasan berikat atau kawasan bebas, dapat memerlukan dokumen dari customer. Jenis dan syarat dokumen harus diverifikasi pada aturan DJP yang berlaku untuk transaksi terkait. Rencanakan input dan tinjauan manual; jangan menetapkan fasilitas atau dokumen otomatis dari nama customer.
+
+## Prototipe: draf tinjauan lokal
+Simpan JSON keluaran invoice_review, lalu buat draf baru (perintah menolak menimpa file yang sudah ada):
+
+`py invoice_review.py invoice.pdf | Set-Content -Encoding utf8 hasil.json`
+`py review_draft.py buat hasil.json draf.json`
+`py review_draft.py periksa draf.json`
+
+Draf menyimpan ekstraksi dan usulan asli. Edit `nilai` pada referensi dan tiap barang sesuai tinjauan manusia, lalu ubah status dari `belum_ditinjau` ke `ditinjau`. Kandidat tidak otomatis diterima.
+Perintah periksa hanya memeriksa bentuk dasar dan menghitung status; bukan validasi kelengkapan, pajak, kode, atau kesiapan impor. Tidak membuat XML.
+Tinjau seluruh invoice, termasuk baris yang mungkin tidak terdeteksi. Ekstraksi dan draf dapat berisi data rahasia; simpan di luar repositori publik.
+
+## Pembaruan
+Pembaruan proyek ini bertanggal 20 Desember 2026. Coretax dan referensi DJP dapat berubah; periksa sumber resmi dan versi terbaru sebelum digunakan.
+Proyek ini belum memeriksa atau memperbarui perubahan secara otomatis.
+
+## Hak cipta
+Copyright (c) 2026 sutri278 untuk kode proyek. Data dan dokumen referensi DJP tidak termasuk dalam klaim ini.
