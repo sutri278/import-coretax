@@ -32,3 +32,20 @@ Baris tanpa header, multiline, atau berstruktur lain bisa terlewat. Periksa semu
 Teks dan hasil dapat memuat data rahasia. Simpan di luar repositori publik dan jangan unggah invoice atau output nyata.
 Uji: `py -B -m unittest -v` (memakai data fiktif dan PDF sementara).
 Satuan berasal dari REF-General workbook DJP Sample Faktur PK Template v1.6.1; periksa versi terbaru di https://pajak.go.id/id/kenali-coretax/spt-tahunan/template-xml.
+
+## Prototipe: pencarian referensi barang/jasa
+Cari kata pada CSV lokal (UTF-8 dengan atau tanpa BOM), misalnya di PowerShell:
+
+`py goods_reference.py "kertas" "C:\path\barang.csv" "C:\path\jasa.csv" --jenis A --limit 10`
+
+`--jenis A` membatasi barang dan `--jenis B` jasa; tanpa opsi mencari keduanya. Semua kata harus cocok tanpa membedakan huruf besar/kecil. Hasil JSON menyertakan sumber dan nomor baris akhir.
+
+Ini hanya pencarian teks, bukan penetapan atau validasi kode Coretax. Pilih dan periksa kode lengkap pada referensi DJP terbaru secara manual.
+
+CSV harus memiliki kolom Goods/Services, Section, Chapter, Group, English, Bahasa. Baris dengan kutip CSV tidak valid atau jumlah kolom salah dilewati dan dilaporkan di `baris_dilewati` sebagai rentang baris fisik.
+Kutip tak tertutup dapat menghabiskan beberapa baris, sehingga hasil bisa tidak lengkap. Periksa rentang yang dilewati pada sumber dan perbaiki sumber sebelum mengandalkan pencarian. Jangan menyimpulkan tidak ada kode hanya karena tidak ada hasil.
+
+Jalankan uji: `py -m unittest discover -v`.
+
+## Kebutuhan fasilitas (belum diimplementasikan)
+Faktur dengan fasilitas, misalnya kawasan berikat atau kawasan bebas, dapat memerlukan dokumen dari customer. Jenis dan syarat dokumen harus diverifikasi pada aturan DJP yang berlaku untuk transaksi terkait. Rencanakan input dan tinjauan manual; jangan menetapkan fasilitas atau dokumen otomatis dari nama customer.
