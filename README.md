@@ -27,7 +27,8 @@ Dependensi: Python dan pypdf (diuji dengan versi 7.1.0). Instal dengan `py -m pi
 Jalankan: `py invoice_review.py "C:\path\invoice.pdf" --unit pcs`
 Hasil JSON di layar memuat teks per halaman, kandidat referensi, halaman tanpa teks, dan saran satuan yang diberikan lewat `--unit` (dapat diulang).
 Hasil adalah usulan, bukan data tervalidasi. Nomor referensi dan satuan harus diperiksa; satuan yang tidak dikenal menghasilkan null.
-PDF scan memerlukan OCR dan PDF terenkripsi belum didukung. Nama barang, kuantitas, nominal, pajak dan XML belum diekstrak atau dihitung otomatis.
+PDF scan memerlukan OCR dan PDF terenkripsi belum didukung. Kandidat barang hanya untuk tabel teks dengan header dikenal dan pemisah konsisten (|, tab, atau dua spasi); urutan kolom boleh berbeda.
+Baris tanpa header, multiline, atau berstruktur lain bisa terlewat. Periksa semua kandidat dan seluruh invoice, termasuk jumlah dan satuan. Kode barang tetap null hingga cocok dengan referensi terverifikasi; nominal, pajak, dan XML belum dibuat otomatis.
 Teks dan hasil dapat memuat data rahasia. Simpan di luar repositori publik dan jangan unggah invoice atau output nyata.
 Uji: `py -B -m unittest -v` (memakai data fiktif dan PDF sementara).
 Satuan berasal dari REF-General workbook DJP Sample Faktur PK Template v1.6.1; periksa versi terbaru di https://pajak.go.id/id/kenali-coretax/spt-tahunan/template-xml.

@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from item_candidates import item_candidates
 
 UNIT_FILE = Path(__file__).parent / "data" / "satuan-ukur-v1.6.1.csv"
 ALIASES = {"pcs": "UM.0021", "pc": "UM.0021", "kg": "UM.0003", "g": "UM.0004", "ltr": "UM.0007"}
@@ -47,6 +48,7 @@ def main():
     result["halaman_tanpa_teks"] = [i + 1 for i, page in enumerate(pages) if not page.strip()]
     result["teks_halaman"] = pages
     result["saran_satuan"] = units
+    result["kandidat_barang"] = [{**item, "saran_satuan": suggest_unit(item["satuan_teks"]), "kode_barang": None} for item in item_candidates(pages)]
     print(json.dumps(result, indent=2))
     return 0
 
