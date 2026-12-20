@@ -60,6 +60,7 @@ Simpan JSON keluaran invoice_review, lalu buat draf baru (perintah menolak menim
 Draf menyimpan ekstraksi dan usulan asli. Edit `nilai` pada referensi dan tiap barang sesuai tinjauan manusia, lalu ubah status dari `belum_ditinjau` ke `ditinjau`. Kandidat tidak otomatis diterima.
 Perintah periksa hanya memeriksa bentuk dasar dan menghitung status; bukan validasi kelengkapan, pajak, kode, atau kesiapan impor. Tidak membuat XML.
 Tinjau seluruh invoice, termasuk baris yang mungkin tidak terdeteksi. Ekstraksi dan draf dapat berisi data rahasia; simpan di luar repositori publik.
+Draf versi 2 menyediakan `npwp.pembuat_faktur` (pembuat/pemungut) dan `npwp.lawan_transaksi`. Isi `nilai` masing-masing sebagai teks dalam tanda kutip agar nol awal terjaga; jika belum diketahui, biarkan `null` dan `belum_ditinjau`. Setelah memeriksa sumber dan pihaknya, pengguna dapat mengubah `status` menjadi `ditinjau`. NPWP kosong tidak dapat ditandai ditinjau. Pemeriksaan ini bukan validasi NPWP atau format Coretax, dan belum menghasilkan XML. Draf versi 1 tidak memiliki bagian NPWP; buat draf baru dari hasil ekstraksi untuk menggunakan versi 2.
 
 ## Pembaruan
 Pembaruan proyek ini bertanggal 20 Desember 2026. Coretax dan referensi DJP dapat berubah; periksa sumber resmi dan versi terbaru sebelum digunakan.

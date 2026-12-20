@@ -14,13 +14,13 @@ class TestReviewDraft(unittest.TestCase):
         self.assertEqual(draft["ekstraksi"], source)
         self.assertEqual(draft["barang"][0]["usulan"], source["kandidat_barang"][0])
         self.assertIsNone(draft["barang"][0]["nilai"])
-        self.assertEqual(check_draft(draft), 2)
+        self.assertEqual(check_draft(draft), 4)
 
     def test_status_and_bad_data(self):
         draft = make_draft({"kandidat_barang": []})
-        self.assertEqual(check_draft(draft), 1)
+        self.assertEqual(check_draft(draft), 3)
         draft["referensi"]["status"] = "ditinjau"
-        self.assertEqual(check_draft(draft), 0)
+        self.assertEqual(check_draft(draft), 2)
         draft["referensi"]["status"] = "otomatis"
         with self.assertRaises(ValueError):
             check_draft(draft)
@@ -39,3 +39,25 @@ class TestReviewDraft(unittest.TestCase):
             second = subprocess.run(cmd, capture_output=True, text=True)
             self.assertNotEqual(second.returncode, 0)
             self.assertEqual(dst.read_bytes(), original)
+    def test_manual_npwp(self):
+        draft = make_draft({"kandidat_barang": []})
+        npwp = draft["npwp"]
+        self.assertEqual(set(npwp), {"pembuat_faktur", "lawan_transaksi"})
+        self.assertIsNone(npwp["pembuat_faktur"]["nilai"])
+        npwp["pembuat_faktur"]["status"] = "ditinjau"
+        with self.assertRaises(ValueError):
+            check_draft(draft)
+        npwp["pembuat_faktur"]["nilai"] = "0012345678901234"
+        self.assertEqual(check_draft(draft), 2)
+        self.assertEqual(npwp["pembuat_faktur"]["nilai"], "0012345678901234")
+        npwp["lawan_transaksi"]["nilai"] = 123
+        with self.assertRaises(ValueError):
+            check_draft(draft)
+        npwp["lawan_transaksi"]["nilai"] = "   "
+        with self.assertRaises(ValueError):
+            check_draft(draft)
+        del draft["npwp"]
+        with self.assertRaises(ValueError):
+            check_draft(draft)
+        draft["versi"] = 1
+        self.assertEqual(check_draft(draft), 1)

@@ -13,19 +13,35 @@ def make_draft(extraction):
     if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
         raise ValueError("kandidat_barang harus berupa daftar objek")
     return {
-        "versi": 1,
+        "versi": 2,
         "catatan": "Draf lokal; usulan wajib ditinjau. Bukan validasi pajak atau XML.",
         "ekstraksi": extraction,
         "referensi": {"status": "belum_ditinjau", "nilai": None},
+        "npwp": {"pembuat_faktur": {"status": "belum_ditinjau", "nilai": None}, "lawan_transaksi": {"status": "belum_ditinjau", "nilai": None}},
         "barang": [{"usulan": item, "status": "belum_ditinjau", "nilai": None} for item in items],
     }
 
 def check_draft(draft):
-    if not isinstance(draft, dict) or draft.get("versi") != 1:
+    if not isinstance(draft, dict) or draft.get("versi") not in (1, 2):
         raise ValueError("Versi atau bentuk draf tidak dikenal")
     if not isinstance(draft.get("ekstraksi"), dict) or not isinstance(draft.get("barang"), list):
         raise ValueError("Ekstraksi dan daftar barang wajib ada")
     sections = [draft.get("referensi")] + draft["barang"]
+    if draft["versi"] == 2 and "npwp" not in draft:
+        raise ValueError("Draf versi 2 harus memuat bagian NPWP")
+    if "npwp" in draft:
+        npwp = draft["npwp"]
+        if not isinstance(npwp, dict) or set(npwp) != {"pembuat_faktur", "lawan_transaksi"}:
+            raise ValueError("Bagian NPWP harus memuat pembuat_faktur dan lawan_transaksi")
+        for section in npwp.values():
+            if not isinstance(section, dict) or "nilai" not in section:
+                raise ValueError("Setiap NPWP harus memiliki nilai dan status")
+            value = section["nilai"]
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError("NPWP harus berupa teks tidak kosong atau null")
+            if section.get("status") == "ditinjau" and value is None:
+                raise ValueError("NPWP kosong tidak dapat ditandai ditinjau")
+        sections += list(npwp.values())
     if any(not isinstance(section, dict) for section in sections):
         raise ValueError("Referensi dan setiap barang harus berupa objek")
     if any(section.get("status") not in ("belum_ditinjau", "ditinjau") for section in sections):
