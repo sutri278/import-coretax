@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Tinjauan faktur · import-coretax</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#152d39;font:15px/1.5 "Segoe UI",sans-serif}
+main,header>div{max-width:1340px;margin:auto;padding:14px 24px}
+header{background:#113543;color:white}header>div,.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:25px;margin:0}h2{font-size:19px;margin:0}p{margin:5px 0 12px}
+header small{letter-spacing:1.7px;color:#a1ded3;font-weight:650}
+button,input,select{font:inherit;color:inherit;border:1px solid #b6c6cb;border-radius:6px;background:white;padding:7px 9px;max-width:100%}
+button,summary,input[type=checkbox],select{cursor:pointer}button{font-weight:600;background:#abecdb;color:#113543;border:0;padding:10px 17px}
+button:hover{background:#cdf5e9}input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#087763}
+section{background:white;border:1px solid #dbe3e6;border-radius:10px;margin:12px 0;padding:14px 18px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.outline{background:transparent;border:1px solid #80cabe;color:white}.outline:hover{background:#225361}
+#notice[role=alert]{color:#9d3615;font-weight:600}
+#stats{display:flex;gap:12px 24px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums;margin:6px 0}
+#stats b{font-size:16px;display:block}
+.note button{margin-left:12px;background:none;text-decoration:underline;padding:2px 5px;font-size:14px}
+td .note{display:inline-block;padding:2px 6px;margin:4px 0}
+td details{margin:0}tr.active{background:#fff8e8}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.field>label:first-child{font-weight:600;display:block}.field>input,.field>select{width:100%;margin:5px 0}
+.ok{color:#086751}.note{color:#824305;background:#fff2d9;padding:8px 12px;border-radius:5px;margin:8px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #e1e7eb}th{background:#eff4f6;color:#395969;white-space:nowrap}
+td:nth-child(n+3):nth-child(-n+5),th:nth-child(n+3):nth-child(-n+5){text-align:right;white-space:nowrap}
+td:nth-child(2){min-width:230px}td:last-child{text-align:center}summary{color:#086651;font-weight:600}
+tr.edited{background:#ebf9f4}.source{background:#f7fafb;padding:10px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace}
+details{margin-top:10px}small,.muted{color:#506574}#progress{font-weight:600}#notice{font-size:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main,header>div{padding:14px}section{padding:12px}}
+@media print{button,.bar label{display:none}.scroll{overflow:visible}body,table{font-size:10px}section{padding:5px}td,th{padding:3px}}
+</style>
+<header><div><div><small>IMPORT-CORETAX &nbsp; / &nbsp; DRAF LOKAL</small><h1>Tinjauan faktur penjualan</h1></div>
+<div class="actions"><input id="file" type="file" accept=".json,application/json" hidden>
+<button class="outline" id="load">Buka draf JSON</button>
+<button id="save">Unduh draf JSON</button></div></div></header>
+<main>
+<div class="bar"><span id="progress" aria-live="polite"></span><span id="notice" role="status">Unduh draf sebelum menutup halaman. Tidak ada penyimpanan otomatis.</span></div>
+<section><h2>Pemeriksaan invoice asli</h2>
+<div id="stats"></div><div id="warnings"></div>
+<small>Angka di atas tetap mengacu pada invoice asli setelah koreksi. Draf ini belum siap diimpor ke Coretax.</small></section>
+<section><h2>Referensi dan identitas</h2>
+<p class="muted">Cocokkan dengan dokumen asli sebelum mencentang. Simpan NPWP sebagai teks agar angka nol di depan tetap ada.</p>
+<div id="identity" class="grid"></div></section>
+<section><div class="bar"><h2 id="title">Rincian barang</h2><label><input id="filter" type="checkbox"> Hanya yang belum ditinjau</label></div>
+<p class="muted">Klik nama barang untuk memeriksa sumber dan mengoreksi isian. Pilih kode satuan per barang sesuai dokumen. Nilai awal masih berupa usulan.</p>
+<div class="scroll"><table><thead><tr><th>No.</th><th>Nama barang</th><th>Kuantitas</th><th>Harga satuan</th><th>Jumlah</th><th>Satuan asli</th><th>Kode satuan</th><th>Ditinjau</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty" hidden>Semua barang telah ditinjau.</p></section>
+<section><h2>Teks sumber</h2><div id="pages"></div></section>
+<p class="muted">File ini berisi data invoice. Simpan di lokasi pribadi. Draf JSON mencakup teks sumber dan perubahan Anda. Halaman ini bekerja tanpa koneksi internet.</p>
+</main>
+<script id="data" type="application/json"><!--DATA--></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {draft,units} = JSON.parse($("data").textContent);
+const src = draft.ekstraksi, check = src.pemeriksaan;
+function el(parent,tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!==undefined) node.textContent=text;
+  if(cls) node.className=cls;
+  parent.append(node); return node;
+}
+function stat(label,value,cls){
+  const div=el($("stats"),"div",label);el(div,"b",value,cls);
+}
+function amountID(value){
+  if(!value)return "Tidak terbaca";
+  const [whole,fraction=""]=value.split(",");
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g,".")+","+fraction.padEnd(2,"0");
+}
+const matches=src.kandidat_barang.filter(x=>x.perkalian_cocok).length;
+stat("Sumber",src.teks_halaman.length+" halaman");
+stat("Kuantitas × harga",matches+" dari "+draft.barang.length+" cocok",matches===draft.barang.length?"ok":"");
+stat("Subtotal tercetak",amountID(check.subtotal_teks));
+stat("Jumlah seluruh barang",amountID(check.subtotal_hitung.replace(".",",")));
+stat("Perbandingan",check.subtotal_cocok===true?"Subtotal cocok":"Perlu diperiksa",check.subtotal_cocok?"ok":"");
+for(const w of check.peringatan){
+  const note=el($("warnings"),"div",w,"note");
+  const match=w.match(/^Barang (\d+):/);
+  const index=match?draft.barang.findIndex(s=>s.usulan.nomor===Number(match[1])):-1;
+  if(index!==-1)el(note,"button","Lihat barang "+match[1]).onclick=()=>{
+    $("filter").checked=false;
+    const row=entries[index].row;
+    row.querySelector("details").open=true;update();
+    row.scrollIntoView({block:"center"});row.querySelector("summary").focus({preventScroll:true});
+  };
+}
+const sections=d=>[d.referensi,d.npwp.pembuat_faktur,d.npwp.lawan_transaksi,...d.barang];
+const groups=sections(draft);
+const entries=[],bindings=[];
+let dirty=false;
+function notice(text,error=false){
+  $("notice").setAttribute("role",error?"alert":"status");
+  $("notice").textContent=text;
+}
+function update(){
+  const pending=groups.filter(x=>x.status!=="ditinjau").length;
+  $("progress").textContent=(groups.length-pending)+" dari "+groups.length+" bagian ditinjau";
+  for(const {row,extra,box} of entries){
+    row.classList.toggle("edited",box.checked);
+    row.classList.toggle("active",row.querySelector("details").open);
+    row.hidden=$("filter").checked && box.checked;
+    extra.hidden=row.hidden || !row.querySelector("details").open;
+  }
+  $("empty").hidden=!entries.length||entries.some(e=>!e.row.hidden);
+}
+function field(parent,title,value,id){
+  const div=el(parent,"div",undefined,"field");
+  el(div,"label",title).htmlFor=id;
+  const input=el(div,"input");input.id=id;input.value=value??"";input.autocomplete="off";return input;
+}
+function toggle(parent,label){
+  const box=el(parent,"input");box.type="checkbox";box.setAttribute("aria-label",label);return box;
+}
+function bind(section,inputs,box,getValue,required,restore,paint=()=>{}){
+  bindings.push({section,box,restore,paint});
+  function change(){
+    dirty=true;
+    notice("Ada perubahan. Unduh draf untuk menyimpannya.");
+    section.nilai=getValue();
+    section.status=box.checked?"ditinjau":"belum_ditinjau";paint();update();
+  }
+  for(const input of inputs) input.addEventListener("input",()=>{box.checked=false;change()});
+  box.onchange=()=>{
+    const missing=required.find(i=>!i.value.trim());
+    if(box.checked && missing){
+      box.checked=false;
+      const entry=entries.find(e=>e.box===box);
+      if(entry){entry.row.querySelector("details").open=true;update()}
+      missing.setCustomValidity("Lengkapi isian ini sebelum menandai ditinjau.");
+      missing.reportValidity();missing.setCustomValidity("");return;
+    }
+    change();
+  };
+}
+for(const [id,title,section,val] of [
+  ["ref","Nomor faktur",draft.referensi,src.kandidat_referensi[0]],
+  ["seller","NPWP pembuat faktur",draft.npwp.pembuat_faktur],
+  ["buyer","NPWP lawan transaksi",draft.npwp.lawan_transaksi]]){
+  const input=field($("identity"),title,val,id);
+  const label=el(input.parentElement,"label"), box=toggle(label,title+" ditinjau");
+  label.append(" Ditinjau");bind(section,[input],box,()=>input.value.trim()||null,[input],
+    value=>{input.value=value??val??""});
+}
+$("title").textContent="Rincian barang ("+draft.barang.length+")";
+draft.barang.forEach((section,index)=>{
+  const item=section.usulan, row=el($("rows"),"tr");
+  el(row,"td",item.nomor);
+  const cell=el(row,"td"), detail=el(cell,"details"), summary=el(detail,"summary",item.nama);
+  detail.ontoggle=update;
+  if(item.sumber.some(p=>p.halaman!==item.halaman))el(cell,"small","Cek sambungan halaman","note");
+  if(!item.perkalian_cocok)el(cell,"small","Cek jumlah","note");
+  const nums=["jumlah_teks","harga_teks","total_teks"];
+  const cells=nums.map(key=>el(row,"td",item[key]));el(row,"td",item.satuan_teks);
+  const select=el(el(row,"td"),"select");select.setAttribute("aria-label","Satuan barang "+item.nomor);
+  select.add(new Option("Pilih kode…",""));
+  for(const u of units)select.add(new Option(u.nama+" · "+u.kode,u.kode));
+  const box=toggle(el(row,"td"),"Barang "+item.nomor+" ditinjau");
+  const extra=el($("rows"),"tr"), pane=el(extra,"td");pane.colSpan=8;pane.style.textAlign="left";
+  el(pane,"strong",item.sumber.map(p=>"Hal. "+p.halaman+" baris "+p.baris).join(" / "));
+  el(pane,"div",item.teks_asli,"source");
+  const fields=el(pane,"div",undefined,"grid"), inputs={};
+  for(const [key,title] of Object.entries({nama:"Nama barang",jumlah_teks:"Kuantitas",harga_teks:"Harga satuan",total_teks:"Jumlah",satuan_teks:"Satuan",kode_barang:"Kode barang (jika diketahui)"})){
+    inputs[key]=field(fields,title,item[key],"r"+index+key);
+  }
+  entries.push({row,extra,box});
+  bind(section,[...Object.values(inputs),select],box,()=>({
+    ...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()||null])),
+    kode_satuan:select.value||null
+  }),[inputs.nama,...nums.map(k=>inputs[k]),inputs.satuan_teks,select],value=>{
+    for(const [key,input] of Object.entries(inputs))input.value=(value===null?item[key]:value[key])??"";
+    select.value=value?.kode_satuan??"";
+  },()=>{
+    summary.textContent=inputs.nama.value||"(kosong)";
+    nums.forEach((key,i)=>cells[i].textContent=inputs[key].value);
+  });
+});
+src.teks_halaman.forEach((text,i)=>{
+  const d=el($("pages"),"details");el(d,"summary","Halaman "+(i+1));el(d,"div",text,"source");
+});
+$("filter").onchange=update;
+// Compare the embedded source before accepting any changes from another file.
+function sameData(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(b);
+  return keys.length===Object.keys(a).length&&keys.every(k=>Object.hasOwn(a,k)&&sameData(a[k],b[k]));
+}
+function readChanges(other){
+  if(other?.versi!==2||!sameData(other.ekstraksi,src)||!Array.isArray(other.barang)||
+     other.barang.length!==draft.barang.length||other.barang.some((s,i)=>!sameData(s?.usulan,draft.barang[i].usulan))){
+    throw Error("Sumber draf berbeda. Pilih draf dari invoice ini.");
+  }
+  const keys=["nama","jumlah_teks","harga_teks","total_teks","satuan_teks","kode_barang","kode_satuan"];
+  const validText=v=>typeof v==="string"&&v.trim()!==""&&!/[\r\n]/.test(v);
+  if(!other.npwp)throw Error("Bagian NPWP tidak ditemukan.");
+  return sections(other).map((s,i)=>{
+    if(!s||!["belum_ditinjau","ditinjau"].includes(s.status))throw Error("Status tinjauan tidak dikenal.");
+    const v=s.nilai, done=s.status==="ditinjau";
+    if(v===null&&!done)return {nilai:null,status:s.status};
+    if(i<3){
+      if(!validText(v))throw Error("Identitas atau nomor faktur tidak sesuai.");
+    }else if(!v||typeof v!=="object"||Object.keys(v).length!==keys.length||
+      keys.some(k=>!(validText(v[k])||(v[k]===null&&(!done||k==="kode_barang"))))||
+      (v.kode_satuan!==null&&!units.some(u=>u.kode===v.kode_satuan))){
+      throw Error("Periksa isi barang pada baris "+(i-2)+".");
+    }
+    return {nilai:v,status:s.status};
+  });
+}
+$("load").onclick=()=>{if(dirty){notice("Unduh perubahan saat ini sebelum membuka draf lain.",true);return}
+  $("file").click()};
+$("file").onchange=async()=>{
+  const file=$("file").files[0];if(!file)return;
+  $("file").value="";
+  try{
+    const changes=readChanges(JSON.parse((await file.text()).replace(/^\uFEFF/,"")));
+    if(dirty)throw Error("Unduh perubahan saat ini terlebih dahulu.");
+    bindings.forEach(({section,box,restore,paint},i)=>{
+      Object.assign(section,changes[i]);restore(section.nilai);
+      box.checked=section.status==="ditinjau";paint();
+    });
+    $("filter").checked=false;update();notice("Draf dibuka dari "+file.name);
+  }catch(e){notice(e instanceof SyntaxError?"File bukan JSON yang benar.":e.message,true)}
+};
+$("save").onclick=()=>{
+  const link=el(document.body,"a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:"application/json"}));
+  const ref=(src.kandidat_referensi[0]||"faktur").replace(/[^a-z0-9_.-]/gi,"-").slice(0,70);
+  link.download="tinjauan-"+ref+".json";link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  dirty=false;notice("Unduhan diminta. Periksa file JSON di folder unduhan.");
+};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+update();
+</script>
+</html>
