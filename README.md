@@ -3,7 +3,7 @@ Proyek untuk membuat file XML pajak keluaran dari dokumen invoice.
 
 
 ## Status
-Prototipe lokal membaca teks PDF dan mengusulkan kandidat referensi serta kode satuan untuk ditinjau. Belum membuat atau memvalidasi XML Coretax dan belum siap untuk pelaporan.
+Prototipe lokal membaca teks PDF dan mengusulkan kandidat referensi serta kode satuan untuk ditinjau. Dapat membuat XML faktur keluaran kode 04 dari draf yang selesai ditinjau. Hasilnya belum diuji impor ke Coretax dan belum siap untuk pelaporan tanpa pemeriksaan.
 
 ## Tujuan
 Mengubah dokumen invoice menjadi data faktur pajak keluaran untuk ditinjau pengguna dan diekspor ke XML sesuai format Coretax DJP yang berlaku.
@@ -70,7 +70,17 @@ Untuk PDF teks dengan tata letak tabel penjualan Accurate (No, Nama Barang, Qty,
 Sumber boleh berupa PDF atau JSON keluaran invoice_review. Hasilnya draf versi 2 dan, dengan `--html`, halaman tinjauan yang bekerja tanpa internet. File yang sudah ada tidak ditimpa.
 Di halaman tinjauan, cocokkan nomor faktur, NPWP, dan tiap barang dengan faktur asli, pilih kode satuan, lalu tandai ditinjau. Unduh draf sebelum menutup halaman karena tidak ada penyimpanan otomatis.
 Program memeriksa urutan nomor, kuantitas x harga, dan subtotal, lalu menampilkan peringatan jika berbeda. Angka harus berformat Indonesia (titik ribuan, koma desimal). Satu file untuk satu faktur; baris dengan diskon dan baris tanpa nomor PO belum didukung.
-Belum memvalidasi pajak atau membuat XML. Simpan draf dan halaman HTML di luar repositori karena memuat data faktur.
+Langkah ini belum memvalidasi pajak atau membuat XML. Simpan draf dan halaman HTML di luar repositori karena memuat data faktur.
+
+## Prototipe: buat XML faktur keluaran
+Setelah semua bagian draf versi 2 ditandai ditinjau:
+
+`py buat_xml.py "C:\path\draf.json" "C:\path\faktur.xml" --tanggal 2025-02-02 --nama-pembeli "Pembeli Contoh" --alamat-pembeli "Alamat contoh" --harga-termasuk-ppn`
+
+Gunakan `--harga-belum-ppn` jika harga pada faktur belum memuat PPN; salah satu wajib dipilih. ID TKU bawaan adalah NPWP 16 digit ditambah `000000`; ubah dengan `--idtku-penjual` atau `--idtku-pembeli`. `--email-pembeli` opsional.
+Hanya untuk kode transaksi 04, barang (bukan jasa), pembeli ber-NPWP, tanpa diskon dan tanpa PPnBM. DPP nilai lain dihitung 11/12 dari DPP dengan tarif 12%. Kode barang yang kosong ditulis `000000`.
+Program menolak draf yang belum selesai ditinjau, NPWP selain 16 digit, satuan tidak dikenal, serta selisih kuantitas x harga atau subtotal. File yang sudah ada tidak ditimpa.
+Struktur mengikuti template XML DJP v1.4 dan referensi v1.6.1 (diperiksa 20 Desember 2026). Cocokkan DPP dan PPN dengan faktur asli, dan pastikan kode transaksi serta tarif masih berlaku sebelum impor.
 
 ## Pembaruan
 Pembaruan proyek ini bertanggal 20 Desember 2026. Coretax dan referensi DJP dapat berubah; periksa sumber resmi dan versi terbaru sebelum digunakan.
